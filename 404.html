@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>404 - Page Under Construction</title>
+  <title>404 - downcount</title>
   <style>
     * {
       box-sizing: border-box;
@@ -13,61 +13,115 @@
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: #faf7ff; /* Very soft lavender background */
-      color: #2e243d;
+      background-color: #13121d;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid #262436;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 1.2rem;
+    }
+
+    .brand-icon {
+      background-color: #7c6cf0;
+      color: #ffffff;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    main {
+      flex: 1;
       display: flex;
       justify-content: center;
       align-items: center;
-      min-height: 100vh;
-      padding: 20px;
-      text-align: center;
+      padding: 24px;
     }
 
-    .container {
-      background-color: #ffffff;
-      border: 2px solid #e9d8fd; /* Light purple border */
-      border-radius: 16px;
-      padding: 48px 36px;
-      max-width: 460px;
+    .card {
+      background-color: #1b1a29;
+      border: 1px solid #2c2a40;
+      border-radius: 20px;
+      padding: 44px 32px;
+      max-width: 440px;
       width: 100%;
-      box-shadow: 0 10px 25px rgba(159, 122, 234, 0.12);
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .pill {
+      display: inline-block;
+      background-color: #262438;
+      color: #a99eff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 20px;
     }
 
     .error-code {
-      font-size: 5.5rem;
+      font-size: 5rem;
       font-weight: 800;
       line-height: 1;
-      color: #b794f4; /* Light purple accent */
-      margin-bottom: 12px;
+      background: linear-gradient(135deg, #a799ff 0%, #6c5ce7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 14px;
       letter-spacing: -2px;
     }
 
     h1 {
-      font-size: 1.5rem;
-      margin-bottom: 12px;
-      color: #3c2a56;
+      font-size: 1.4rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: #ffffff;
     }
 
     p {
-      font-size: 1.05rem;
-      color: #6b5b82;
-      margin-bottom: 28px;
+      font-size: 1rem;
+      color: #9e9cb5;
+      margin-bottom: 30px;
       line-height: 1.5;
     }
 
     .home-btn {
       display: inline-block;
-      background-color: #b794f4; /* Light purple button */
+      background-color: #7c6cf0;
       color: #ffffff;
       text-decoration: none;
       font-weight: 600;
-      padding: 12px 26px;
-      border-radius: 8px;
+      font-size: 0.95rem;
+      padding: 12px 28px;
+      border-radius: 12px;
       transition: background-color 0.2s ease, transform 0.1s ease;
     }
 
     .home-btn:hover {
-      background-color: #9f7aea; /* Slightly deeper purple on hover */
+      background-color: #8f80ff;
       transform: translateY(-2px);
     }
 
@@ -78,12 +132,22 @@
 </head>
 <body>
 
-  <div class="container">
-    <div class="error-code">404</div>
-    <h1>Oops! Nothing here yet.</h1>
-    <p>This page is still in work.</p>
-    <a href="https://downcount.github.io" class="home-btn">Back to Homepage</a>
-  </div>
+  <header>
+    <a href="/" class="brand">
+      <span class="brand-icon">↘</span>
+      <span>downcount</span>
+    </a>
+  </header>
+
+  <main>
+    <div class="card">
+      <div class="pill">Error 404</div>
+      <div class="error-code">404</div>
+      <h1>Page not found</h1>
+      <p>This page is still in work.</p>
+      <a href="/" class="home-btn">Back to Homepage</a>
+    </div>
+  </main>
 
 </body>
 </html>
