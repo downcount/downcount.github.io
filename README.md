@@ -29,17 +29,18 @@ All extra visual, productivity, and audio features are **OFF by default** so the
 
 Unzip the archive and upload all files directly to your [GitHub repository](https://github.com/TheRealDev123/downcount-) (and enable **GitHub Pages** on the `main` branch), or serve locally with `npx serve .` or `python3 -m http.server 8000`.
 
-## Firebase Accounts & Sync
+## Firebase, usernames & shared countdowns
 
-The app is configured for the Firebase project `downcount-logins` (display name `downcount-app`). To enable sign-in and cloud sync:
+Downcount uses Firebase Authentication and Firestore. Account data remains under `users/{uid}`. Public countdowns use `countdowns/{code}` with a collision-checked, random five-character alphanumeric document ID, so shared URLs look like `/s/aB3x9`. Each document stores the countdown config, theme, animation, lock state, creator UID and username, plus timestamps. Username reservations are stored in `usernames/{normalizedUsername}` and the signed-in profile in `users/{uid}/profile/public`.
 
-1. In Firebase Console, enable **Email/Password** and **Google** under Authentication → Sign-in method. Add your deployed site’s hostname under Authentication → Settings → Authorized domains.
-2. Create a Cloud Firestore database.
-3. Publish the rules from [`firestore.rules`](./firestore.rules) in Firestore → Rules. They restrict access to each signed-in user’s own data.
-4. Open **Sign in** in Downcount’s top bar (`#/account`) to create an account, sign in with email/password, or continue with Google. Email/password account creation requires a name. The separate create-account page is `#/create-account`; `#/login` also opens the sign-in page.
+New countdowns require an account and are saved to Firestore. Locked countdowns can only be changed by their creator. Unlocked countdowns can be updated by any visitor with the link, including visitors who are not signed in. The Firestore rules enforce these permissions. Publish them with:
 
-Email/password registration requires a name and saves it to the Firebase Auth profile. Google registration uses the name from the Google profile.
+```sh
+firebase deploy --only firestore:rules
+```
 
-Sign-in and sign-up links preserve the page you came from in a `return` parameter. Countdown links retain their URL data, including the end time, and reopen after authentication.
+The Firebase web config in `firebase-config.js` is public client configuration, not a service-account credential. In Firebase Console, enable Email/Password and Google sign-in, create Firestore, and authorize the deployed hostname for Authentication.
 
-On sign-in, existing browser data is merged with the account’s cloud data. Countdown events, custom themes, custom emojis, and app preferences sync; reminder notifications remain device-specific. Data remains available locally when signed out or offline. Firebase’s web config in `firebase-config.js` is public client configuration, not a service-account credential.
+GitHub Pages uses `404.html` to boot the app for direct `/s/{code}` visits. The existing hash routes and URL-parameter countdown links remain supported and show a **Legacy Version** badge when opened.
+
+For local Firestore Rules validation, run `firebase emulators:exec --only firestore --project demo-downcount "node --check app.js"`. The emulator needs Java and downloads its emulator binary the first time.

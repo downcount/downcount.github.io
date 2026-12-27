@@ -41,8 +41,8 @@
     .brand-icon {
       background-color: #7c6cf0;
       color: #ffffff;
-      width: 30px;
-      height: 30px;
+      width: 36px;
+      height: 36px;
       border-radius: 8px;
       display: flex;
       align-items: center;
@@ -50,6 +50,8 @@
       font-size: 0.95rem;
       font-weight: 800;
     }
+
+    .brand-icon img { width: 36px; height: 36px; display: block; border-radius: 10px; }
 
     main {
       flex: 1;
@@ -144,10 +146,31 @@
       <div class="pill">Error 404</div>
       <div class="error-code">404</div>
       <h1>Page not found</h1>
-      <p>This page is still in work.</p>
-      <a href="/" class="home-btn">Back to Homepage</a>
+      <p>This page could not be found.</p>
+      <a href="./" class="home-btn">Back to Homepage</a>
     </div>
   </main>
 
 </body>
+<script>
+  (function () {
+    var path = location.pathname;
+    var isShare = /\/s\/[A-Za-z0-9]{5}\/?$/.test(path);
+    var base = isShare ? path.replace(/s\/[A-Za-z0-9]{5}\/?$/, '') : path.slice(0, path.lastIndexOf('/') + 1);
+    var brand = document.querySelector('.brand');
+    var logo = document.querySelector('.brand-icon img');
+    var home = document.querySelector('.home-btn');
+    if (brand) brand.href = base;
+    if (logo) logo.src = base + 'icons/icon.svg';
+    if (home) home.href = base;
+    if (!isShare) return;
+    fetch(base + 'index.html').then(function (response) {
+      if (!response.ok) throw new Error('App shell unavailable');
+      return response.text();
+    }).then(function (html) {
+      html = html.replace('<head>', '<head><base href="' + base + '">');
+      document.open(); document.write(html); document.close();
+    }).catch(function () {});
+  })();
+</script>
 </html>
