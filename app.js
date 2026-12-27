@@ -171,6 +171,15 @@ const REPEATS = [
 const QUICK_EMOJIS = ['🎉', '✈️', '🎂', '🏖️', '🌲', '💍', '🎓', '⚽', '🎮', '🚀', '❤️', '✨'];
 
 const EMOJI_CATALOG = [
+  ...[
+    ['??','Smiling face','smile happy joy'],['??','Smiling face','love hearts affection'],['??','Smiling face','cool sunglasses'],['??','Smiling face','starstruck excited'],['??','Smiling face','party celebration'],['??','Smiling face','cry sad tears'],['??','Smiling face','laugh funny'],['??','Smiling face','thinking question'],['??','Smiling face','heart hands love'],['??','Smiling face','thanks please'],
+    ['??','Nature','sun sunny summer'],['??','Nature','rainbow color'],['??','Nature','ocean wave sea'],['??','Nature','sunflower flower'],['??','Nature','cactus desert'],['??','Nature','maple leaf autumn'],['??','Nature','tulip spring flower'],['??','Nature','moon night'],['?','Nature','star night'],['??','Nature','cloud weather'],
+    ['??','Food','pizza dinner'],['??','Food','cake dessert'],['??','Food','strawberry fruit'],['??','Food','watermelon summer'],['?','Food','coffee cafe'],['??','Food','bubble tea drink'],['??','Food','movie snack'],['??','Food','burger food'],['??','Food','noodles ramen'],['??','Food','cookie sweet'],
+    ['??','Sports','trophy winner'],['??','Sports','basketball game'],['??','Sports','football game'],['?','Sports','baseball game'],['??','Sports','tennis'],['??','Sports','volleyball'],['??','Sports','gold medal first'],['??','Sports','finish race'],['??','Sports','yoga wellness'],['??','Sports','cycling bike'],
+    ['??','Work & Tech','books reading study'],['??','Work & Tech','idea lightbulb'],['??','Work & Tech','art creative paint'],['??','Work & Tech','music note'],['??','Work & Tech','camera photo'],['??','Work & Tech','computer laptop'],['??','Work & Tech','science lab'],['???','Work & Tech','tools build'],['??','Work & Tech','package delivery'],['??','Work & Tech','key access'],
+    ['??','Travel','home house'],['??','Travel','car drive'],['??','Travel','bicycle ride'],['??','Travel','train trip'],['??','Travel','departure flight'],['??','Travel','new york travel'],['??','Travel','paris tower'],['???','Travel','camp camping'],['??','Travel','luggage vacation'],['???','Travel','ship cruise']
+  ].map(([e,c,k]) => ({e,c,k})),
+
   { e: '🎉', c: 'Celebration', k: 'party celebrate confetti' },
   { e: '🎂', c: 'Celebration', k: 'birthday cake candle' },
   { e: '🥂', c: 'Celebration', k: 'cheers champagne toast new year' },
@@ -363,12 +372,13 @@ async function saveUsername(uid, value) {
   await cloudDb.runTransaction(async (tx) => {
     const [claim, profile] = await Promise.all([tx.get(nameRef), tx.get(profileRef)]);
     if (claim.exists && claim.data().uid !== uid) throw new Error('That username is already taken.');
-    const prior = profile.exists ? profile.data().username : '';
+    const priorData = profile.exists ? profile.data() : {};
+    const prior = priorData.username || '';
     tx.set(nameRef, { uid, username, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
     tx.set(profileRef, { uid, username, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
     if (prior && prior !== username) tx.delete(cloudDb.collection('usernames').doc(prior));
   });
-  currentProfile = { uid, username };
+  currentProfile = { ...(currentProfile || {}), uid, username };
   return username;
 }
 
@@ -400,7 +410,7 @@ async function createPublicCountdown(ev, locked = true) {
   const base = normalize(ev);
   const payload = {
     config: base, theme: resolveThemeForEvent(base), animation: resolveAnimForEvent(base),
-    locked: !!locked, creatorUid: cloudUser.uid, creatorUsername: currentProfile.username,
+    locked: !!locked, isPublic: base.visibility !== 'private', creatorUid: cloudUser.uid, creatorUsername: currentProfile.username, creatorAvatar: currentProfile.avatar || '',
     createdAt: firebase.firestore.FieldValue.serverTimestamp(), updatedAt: firebase.firestore.FieldValue.serverTimestamp(), schemaVersion: 1
   };
   for (let attempt = 0; attempt < 32; attempt++) {
@@ -415,7 +425,7 @@ async function createPublicCountdown(ev, locked = true) {
         if (snapshot.exists) return false;
         tx.set(ref, payload); return true;
       });
-      if (created) return { ...base, publicCode: code, locked: !!locked, creatorUid: cloudUser.uid, creatorUsername: currentProfile.username };
+      if (created) return { ...base, publicCode: code, locked: !!locked, isPublic: payload.isPublic, creatorUid: cloudUser.uid, creatorUsername: currentProfile.username, creatorAvatar: currentProfile.avatar || '' };
     } catch (error) { throw error; }
   }
   throw new Error('Could not find an unused share code. Please try again.');
@@ -427,8 +437,8 @@ async function updatePublicCountdown(code, ev, locked) {
   if (!snap.exists) throw new Error('This shared countdown no longer exists.');
   const prior = snap.data();
   const nextLocked = cloudUser && cloudUser.uid === prior.creatorUid ? !!locked : !!prior.locked;
-  await ref.update({ config: normalize(ev), theme: resolveThemeForEvent(ev), animation: resolveAnimForEvent(ev), locked: nextLocked, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
-  return { ...normalize(ev), publicCode: code, locked: nextLocked, creatorUid: prior.creatorUid, creatorUsername: prior.creatorUsername };
+  await ref.update({ config: normalize(ev), theme: resolveThemeForEvent(ev), animation: resolveAnimForEvent(ev), locked: nextLocked, isPublic: ev.visibility !== 'private', updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+  return { ...normalize(ev), publicCode: code, locked: nextLocked, isPublic: ev.visibility !== 'private', creatorUid: prior.creatorUid, creatorUsername: prior.creatorUsername };
 }
 
 function shortCountdownUrl(code) { const root = baseUrl().replace(location.origin, '').replace(/\/?$/, '/'); return `${location.origin}${root}s/${code}`; }
@@ -440,7 +450,7 @@ async function loadPublicCountdown(code) {
   if (!snap.exists) throw new Error('This shared countdown was not found.');
   const data = snap.data();
   if (!data.config || !data.creatorUid || !PUBLIC_CODE_RE.test(code)) throw new Error('This shared countdown is invalid.');
-  return { ...normalize({ ...data.config, customTheme: data.theme || data.config.customTheme, customAnim: data.animation || data.config.customAnim }), publicCode: code, locked: !!data.locked, creatorUid: data.creatorUid, creatorUsername: data.creatorUsername || 'Downcount user' };
+  return { ...normalize({ ...data.config, customTheme: data.theme || data.config.customTheme, customAnim: data.animation || data.config.customAnim }), publicCode: code, locked: !!data.locked, isPublic: data.isPublic !== false, creatorUid: data.creatorUid, creatorUsername: data.creatorUsername || 'Downcount user', creatorAvatar: data.creatorAvatar || '', visibility: data.isPublic === false ? 'private' : 'public' };
 }
 
 
@@ -904,7 +914,8 @@ function normalize(raw) {
     publicCode: /^[A-Za-z0-9]{5}$/.test(String(raw.publicCode || '')) ? String(raw.publicCode) : '',
     locked: !!raw.locked,
     creatorUid: String(raw.creatorUid || ''),
-    creatorUsername: String(raw.creatorUsername || '').slice(0, 24)
+    creatorUsername: String(raw.creatorUsername || '').slice(0, 24),
+    visibility: raw.visibility === 'private' ? 'private' : 'public'
   };
 }
 
@@ -2431,7 +2442,8 @@ function renderForm(existing) {
     repeat: existing ? existing.repeat : 'none',
     pinned: existing ? !!existing.pinned : false,
     checklist: existing && Array.isArray(existing.checklist) ? existing.checklist : [],
-    locked: existing && existing.publicCode ? !!existing.locked : true
+    locked: existing && existing.publicCode ? !!existing.locked : true,
+    visibility: existing && existing.isPublic === false ? 'private' : 'public'
   };
   const localDate = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
@@ -2463,7 +2475,7 @@ function renderForm(existing) {
 
     app.innerHTML = `<section class="page wide"><a class="back" href="#/">← Back</a><div class="form-grid"><div class="form-card"><h1>${editing ? 'Edit countdown' : 'New countdown'}</h1><p>${isGuest ? 'Create a basic countdown with the default emoji and theme.' : 'Set a target date, pick or upload an emoji, and customize the theme.'}</p><form id="cd-form">`
       + `<div class="field"><label for="event-name">Event name</label><input id="event-name" type="text" maxlength="70" required placeholder="e.g. Vacation in Kyoto" value="${editing ? esc(existing.name) : ''}"></div>`
-      + (isGuest ? `<div class="account-required-note"><strong>Sign in to create a shareable countdown</strong><p>New countdowns are saved to Firestore and get a short link.</p><a class="text-link" href="#/account">Sign in</a> / <a class="text-link" href="#/create-account">Create account</a></div>` : (canSetLock ? `<div class="opt-row"><span>Sharing permission</span><button type="button" class="toggle ${st.locked ? 'on' : ''}" id="toggle-lock" aria-label="${st.locked ? 'Locked, only you can edit' : 'Unlocked, anyone can edit'}"></button><small>${st.locked ? 'Locked - only you can edit' : 'Unlocked - anyone with the link can edit'}</small></div>` : `<div class="account-required-note"><strong>Unlocked countdown</strong><p>Your changes will be saved for everyone with this link.</p></div>`))
+      + (isGuest ? `<div class="account-required-note"><strong>Sign in to create a shareable countdown</strong><p>New countdowns are saved to Firestore and get a short link.</p><a class="text-link" href="#/account">Sign in</a> / <a class="text-link" href="#/create-account">Create account</a></div>` : (canSetLock ? `<div class="field"><label for="event-visibility">Visibility</label><select id="event-visibility"><option value="public"${st.visibility === 'public' ? ' selected' : ''}>Public - shareable and listed on your page</option><option value="private"${st.visibility === 'private' ? ' selected' : ''}>Private - only you can open it</option></select></div><div class="opt-row"><span>Sharing permission</span><button type="button" class="toggle ${st.locked ? 'on' : ''}" id="toggle-lock" aria-label="${st.locked ? 'Locked, only you can edit' : 'Unlocked, anyone can edit'}"></button><small>${st.locked ? 'Locked - only you can edit' : 'Unlocked - anyone with the link can edit'}</small></div>` : `<div class="account-required-note"><strong>Unlocked countdown</strong><p>Your changes will be saved for everyone with this link.</p></div>`))
       + `<div class="field"><label for="event-date">Target date & time</label><input id="event-date" type="datetime-local" required value="${editing ? localDate(new Date(existing.end)) : ''}"></div>`
       + `<div class="field-label">Quick time presets</div><div class="presets"><button type="button" data-add="15m">+15 min</button><button type="button" data-add="1h">+1 hour</button><button type="button" data-add="1d">+1 day</button><button type="button" data-add="7d">+1 week</button><button type="button" data-add="30d">+1 month</button><button type="button" data-add="365d">+1 year</button></div>`
       + customizationFields
@@ -2475,6 +2487,8 @@ function renderForm(existing) {
     const noteInput = $('#event-note');
     const catInput = $('#event-cat');
     const repInput = $('#event-rep');
+    const visibilityInput = $('#event-visibility');
+    if (visibilityInput) visibilityInput.addEventListener('change', () => { st.visibility = visibilityInput.value; });
     if (existing) dateInput.value = localDate(new Date(existing.end));
     else if (!dateInput.value) dateInput.value = localDate(new Date(Date.now() + 7 * DAY));
 
@@ -2593,7 +2607,8 @@ function renderForm(existing) {
         repeat: st.repeat,
         note: noteInput ? noteInput.value.trim() : (existing ? existing.note : ''),
         pinned: st.pinned,
-        checklist: st.checklist
+        checklist: st.checklist,
+        visibility: st.visibility
       });
       if (!cloudUser && !(existing && existing.publicCode && !existing.locked)) {
         err.textContent = 'Sign in before creating a new shared countdown.'; err.style.display = 'block'; return;
@@ -2907,10 +2922,6 @@ function findHitKeyframeItemIndex(items, nx, ny) {
 function renderAnimationMaker() {
   cleanupAnimationMakerApp();
 
-  if (!cloudUser) {
-    renderAccountGate('Animation Maker', 'Sign in or create an account to create and use custom animations.');
-    return;
-  }
 
 
   document.documentElement.classList.add('anim-app-mode');
@@ -4027,7 +4038,8 @@ function renderCountdown() {
   }
   const isPublic = !!ev.publicCode;
   const legacyMode = !isPublic && !!parseHash().params.get('name');
-  const canEditPublic = isPublic && (!ev.locked || (!!cloudUser && cloudUser.uid === ev.creatorUid));
+  const canEditPublic = isPublic && !!cloudUser && cloudUser.uid === ev.creatorUid;
+  const ownedByViewer = !!cloudUser && ev.creatorUid === cloudUser.uid;
   let stored = isPublic ? ev : findByNameEnd(ev.name, ev.end);
   let saved = isPublic || !!stored;
   if (!stored) stored = normalize({ ...ev, id: newId(), start: ev.start || Date.now() });
@@ -4051,7 +4063,8 @@ function renderCountdown() {
 
     app.innerHTML = `<section class="page"><a class="back" href="#/">← My countdowns</a>`
       + (legacyMode ? '<div class="legacy-badge">Legacy Version - countdown data loaded from the original URL format</div>' : '')
-      + (isPublic ? `<div class="public-meta"><span>${ev.locked ? 'Locked' : 'Editable'}</span><span>Made by ${esc(ev.creatorUsername)}</span></div>` : '')
+      + (isPublic ? `<div class="public-meta">${ev.creatorAvatar ? `<img class="creator-avatar" src="${esc(ev.creatorAvatar)}" alt="">` : ''}<span>${ownedByViewer ? 'Owned by you' : `Made by ${esc(ev.creatorUsername)}`}</span><span>${ev.locked ? 'Locked' : 'Public'}</span></div>` : (stored.creatorUid ? `<div class="public-meta"><span>${cloudUser && stored.creatorUid === cloudUser.uid ? 'Owned by you' : `Made by ${esc(stored.creatorUsername || 'you')}`}</span></div>` : ''))
+      + (isPublic && !ownedByViewer ? `<div class="add-banner"><div><strong>Add your own copy</strong><small>Your edits will only change your copy. The original and its link stay with the creator.</small></div><button class="button" id="add-to-page" type="button">Add to my page</button></div>` : '')
       + (saved ? '' : `<div class="add-banner"><div><strong>Shared with you</strong><small>Add it to your page to keep it, edit it and use all the extras.</small></div><button class="button" id="add-to-page" type="button">Add to my page</button></div>`)
       + `<div class="stage">${widgetHtml(stored, { showMilestones: true })}`
       + `<div class="stage-controls">`
@@ -4062,7 +4075,7 @@ function renderCountdown() {
       + `</div></div>`
       + (canRollRepeat && saved && !isPublic ? `<div style="margin-top:12px"><button class="button" id="roll-repeat" type="button" style="width:100%">Roll over to next ${esc(stored.repeat)} occurrence</button></div>` : '')
       + `<div class="action-row">`
-      + `<button class="button" id="share" type="button">${cloudUser ? 'Share' : 'Sign in to share'}</button>`
+      + (isPublic && ev.isPublic === false ? '' : `<button class="button" id="share" type="button">${cloudUser ? 'Share' : 'Sign in to share'}</button>`)
       + `<button class="button secondary-button" id="export-img" type="button">${cloudUser ? 'PNG Card' : 'Sign in to share PNG'}</button>`
       + `<button class="button secondary-button" id="remind-me" type="button">Reminder</button>`
       + `<button class="button secondary-button" id="add-cal" type="button">Calendar</button>`
@@ -4081,11 +4094,13 @@ function renderCountdown() {
 
     const addBtn = $('#add-to-page');
     if (addBtn) addBtn.addEventListener('click', () => {
-      stored = upsertEvent(stored); saved = true; buzz();
-      showNotice('Added to your page.', { label: 'View my page', fn: () => { location.hash = '/'; } });
-      drawDetail(); tickAll();
+      if (!cloudUser || !currentProfile) { requireAccount('add a countdown copy to your page'); return; }
+      const copy = upsertEvent({ ...stored, id: newId(), publicCode: '', locked: false, creatorUid: cloudUser.uid, creatorUsername: currentProfile.username, sourceCode: stored.publicCode || '' });
+      location.hash = countdownHash(copy);
+      showNotice('A personal copy was added. The original link is unchanged.');
     });
-    $('#share').addEventListener('click', () => openShare(stored, 'link'));
+    const shareButton = $('#share');
+    if (shareButton) shareButton.addEventListener('click', () => openShare(stored, 'link'));
     $('#open-embed-direct').addEventListener('click', () => openShare(stored, 'embed'));
     $('#export-img').addEventListener('click', () => exportShareImage(stored));
     $('#remind-me').addEventListener('click', () => enableReminder(stored));
@@ -4246,7 +4261,6 @@ function openShare(ev, initialTab = 'link') {
   if (!requireAccount('share this countdown')) return;
   closeModal();
   const st = { style: ev.style, tab: initialTab, size: 'wide', title: true, fmt: 'iframe', linkReady: !!ev.publicCode };
-  const stylesMap = getAllStylesMap();
   const root = document.createElement('div');
   root.className = 'modal-backdrop';
   root.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="share-title"><div class="modal-head"><h2 id="share-title">Share this countdown</h2><button class="icon-button" id="close-modal" type="button" data-close>✕</button></div><div id="share-body"></div></div>';
@@ -4276,8 +4290,6 @@ function openShare(ev, initialTab = 'link') {
       + `<button class="button" type="button" data-copy="#embed-code">Copy embed code</button>`;
 
     body.innerHTML = `<div class="share-preview">${widgetHtml(cur, { title: emb ? st.title : true, size: emb ? st.size : 'wide' })}</div>`
-      + `<div class="field-label">Theme</div>`
-      + `<div class="style-row" style="margin-bottom:14px">${Object.entries(stylesMap).map(([k, label]) => renderStyleChipHtml(k, label, st.style).replace('data-style=', 'data-pick=')).join('')}</div>`
       + `<div class="seg tabs">${seq('tab', st.tab, [['link', 'Share link & Image'], ['embed', 'Embed code']])}</div>`
       + (emb ? embedPane : linkPane);
     tickAll();
@@ -4586,6 +4598,21 @@ function renderNews() {
     + '</div></section>';
   $('#news-share').addEventListener('click', openShareData);
 }
+function resizeProfileImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith('image/')) return reject(new Error('Choose an image file.'));
+    const image = new Image(); const url = URL.createObjectURL(file);
+    image.onload = () => {
+      const scale = Math.min(1, 512 / Math.max(image.width, image.height));
+      const canvas = document.createElement('canvas'); canvas.width = Math.round(image.width * scale); canvas.height = Math.round(image.height * scale);
+      canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url); resolve(canvas.toDataURL('image/jpeg', .82));
+    };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Could not read that image.')); };
+    image.src = url;
+  });
+}
+
 function renderAuthPage(createAccount) {
   const prompt = accountPrompt
     ? `<div class="account-required-note"><strong>Sign in or create an account to continue</strong><p>${esc(accountPrompt)}.</p></div>`
@@ -4593,7 +4620,7 @@ function renderAuthPage(createAccount) {
   const pageTitle = createAccount ? 'Create account' : 'Sign in';
   let content;
   if (cloudUser) {
-    content = `<p>Signed in as <strong>${esc(cloudUser.email || 'Downcount account')}</strong></p><p role="status">${esc(cloudStatus)}</p><form id="username-form"><div class="field"><label for="profile-username">Your unique username</label><input id="profile-username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" value="${esc(currentProfile?.username || '')}" required></div><p id="username-error" class="form-error" role="alert" hidden></p><button class="button secondary-button small-button" type="submit">Save username</button></form><button class="button secondary-button small-button" type="button" id="account-sign-out">Sign out</button>`;
+    content = `<p>Signed in as <strong>${esc(cloudUser.email || 'Downcount account')}</strong></p><p role="status">${esc(cloudStatus)}</p><h2>Account settings</h2><form id="username-form"><div class="profile-edit"><img id="profile-avatar-preview" src="${esc(currentProfile?.avatar || './icons/icon.svg')}" alt="Profile image preview"><div class="field"><label for="profile-avatar">Profile image</label><input id="profile-avatar" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG, JPG, or WebP. Resized before saving.</small></div></div><div class="field"><label for="profile-name">Display name</label><input id="profile-name" maxlength="40" value="${esc(currentProfile?.displayName || cloudUser.displayName || '')}" required></div><div class="field"><label for="profile-username">Unique username</label><input id="profile-username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" value="${esc(currentProfile?.username || '')}" required></div><p id="username-error" class="form-error" role="alert" hidden></p><button class="button secondary-button small-button" type="submit">Save account settings</button></form><button class="button secondary-button small-button" type="button" id="account-sign-out">Sign out</button>`;
   } else if (cloudAuth) {
     content = `<p>${createAccount ? 'Create an account to sync countdowns, customize themes and emojis, and share.' : 'Sign in to sync your countdowns, customize themes and emojis, and share.'}</p><p role="status">${esc(cloudStatus)}</p>${cloudError ? `<p class="form-error account-error">${esc(cloudError)}</p>` : ''}<form id="auth-form">${createAccount ? '<div class="field"><label for="auth-username">Username</label><input id="auth-username" type="text" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" required></div>' : ''}<div class="field"><label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="email" required></div><div class="field"><label for="auth-password">${createAccount ? 'Create password' : 'Password'}</label><input id="auth-password" type="password" autocomplete="${createAccount ? 'new-password' : 'current-password'}" minlength="6" required></div><p id="auth-error" class="form-error" role="alert" hidden></p><button class="button" type="submit">${createAccount ? 'Create account' : 'Sign in'}</button></form><button class="button secondary-button" type="button" id="google-auth" style="width:100%;margin-top:10px">${createAccount ? 'Sign up with Google' : 'Continue with Google'}</button>${createAccount ? '<p class="small-note">You can change your unique username after signing in.</p>' : ''}<p class="account-switch">${createAccount ? 'Already have an account?' : 'New to Downcount?'} <a href="${esc(authPageHref(createAccount ? '/account' : '/create-account'))}">${createAccount ? 'Sign in' : 'Create account'}</a></p>`;
   } else {
@@ -4613,9 +4640,22 @@ function renderAuthPage(createAccount) {
   if (usernameForm) usernameForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     const error = $('#username-error'); error.hidden = true;
-    try { await saveUsername(cloudUser.uid, $('#profile-username').value); showNotice('Username saved.'); renderAuthPage(false); }
-    catch (problem) { error.textContent = problem.message; error.hidden = false; }
+    try {
+      await saveUsername(cloudUser.uid, $('#profile-username').value);
+      const displayName = $('#profile-name').value.trim().slice(0, 40);
+      if (!displayName) throw new Error('Enter a display name.');
+      await cloudUser.updateProfile({ displayName });
+      const profileRef = cloudDb.collection('users').doc(cloudUser.uid).collection('profile').doc('public');
+      const picked = $('#profile-avatar').files[0];
+      let avatar = currentProfile?.avatar || '';
+      if (picked) avatar = await resizeProfileImage(picked);
+      await profileRef.set({ uid: cloudUser.uid, username: currentProfile.username, displayName, avatar, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      currentProfile = { ...currentProfile, displayName, avatar };
+      showNotice('Account settings saved.'); renderAuthPage(false);
+    } catch (problem) { error.textContent = problem.message; error.hidden = false; }
   });
+  const avatarInput = $('#profile-avatar');
+  if (avatarInput) avatarInput.addEventListener('change', () => { const file = avatarInput.files[0]; if (file) $('#profile-avatar-preview').src = URL.createObjectURL(file); });
   const signOutButton = $('#account-sign-out');
   if (signOutButton) signOutButton.addEventListener('click', async () => {
     try { await cloudAuth.signOut(); }

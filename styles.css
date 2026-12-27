@@ -679,7 +679,7 @@ html.anim-app-mode,html.anim-app-mode body{height:100dvh;overflow:hidden;backgro
 html.anim-app-mode .topbar,html.anim-app-mode .tabbar,html.anim-app-mode footer{display:none!important}
 html.anim-app-mode main{max-width:none;width:100vw;height:100dvh;padding:0;margin:0}
 
-.am-app{position:fixed;inset:0;z-index:50;display:grid;grid-template-rows:48px auto 1fr 124px;background:#0d0e17;color:#eef0ff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;user-select:none}
+.am-app{position:fixed;inset:0;z-index:50;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;background:#0d0e17;color:#eef0ff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;user-select:none}
 .am-menubar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;background:#141624;border-bottom:1px solid #262940;height:48px}
 .am-menu-left,.am-menu-center,.am-menu-right{display:flex;align-items:center;gap:8px}
 .am-exit-btn{height:32px;padding:0 11px;border:1px solid #2e324d;border-radius:8px;background:#1c1f32;color:#d8daf0;font-size:12px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
@@ -736,7 +736,7 @@ html.anim-app-mode main{max-width:none;width:100vw;height:100dvh;padding:0;margi
 .am-mini-btns button.danger{color:#ff6b81}
 
 .am-viewport{position:relative;background:radial-gradient(circle at center,#181b2e 0%,#0b0c14 100%);display:grid;place-items:center;padding:18px;min-height:0;overflow:hidden}
-.am-stage-box{position:relative;width:min(100%,calc((100dvh - 208px) * 1.7778));height:min(100%,calc((100vw - 360px) * 0.5625));max-width:100%;max-height:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:2px solid #333859;box-shadow:0 24px 70px rgba(0,0,0,.65);touch-action:none}
+.am-stage-box{position:relative;width:min(100%,calc((100dvh - 220px) * 1.7778));height:auto;max-width:100%;max-height:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;border:2px solid #333859;box-shadow:0 24px 70px rgba(0,0,0,.65);touch-action:none}
 .am-workarea.collapsed .am-stage-box{height:min(100%,calc((100vw - 90px) * 0.5625))}
 @media(max-width:860px){
   .am-workarea{grid-template-columns:48px 1fr}
@@ -790,3 +790,9 @@ html.anim-app-mode main{max-width:none;width:100vw;height:100dvh;padding:0;margi
 
 .public-meta{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px 0 18px}.public-meta span,.legacy-badge{display:inline-flex;align-items:center;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font-size:12px;font-weight:750}.legacy-badge{margin:8px 0 16px;color:#7c3aed;background:color-mix(in srgb,#8b5cf6 9%,var(--surface));border-color:color-mix(in srgb,#8b5cf6 25%,var(--line))}.locked-note{color:var(--muted);font-size:13px;font-weight:700}
 .style-chip.s-minimalist i{background:#e2e8f0}.style-chip.s-cyberpunk i{background:linear-gradient(135deg,#d946ef,#22d3ee)}.style-chip.s-pixel i{background:#a3e635}.style-chip.s-meadow i{background:linear-gradient(135deg,#bef264,#34d399)}.style-chip.s-glass i{background:linear-gradient(135deg,#4f46e5,#0f766e)}.style-chip.s-highContrast i{background:#ffea00}.style-chip.s-winter i{background:linear-gradient(135deg,#1d4ed8,#a5f3fc)}.style-chip.s-spring i{background:linear-gradient(135deg,#f9a8d4,#a7f3d0)}.style-chip.s-autumn i{background:linear-gradient(135deg,#c2410c,#fbbf24)}.style-chip.s-midnight i{background:linear-gradient(135deg,#312e81,#0b1024)}
+
+@media(max-width:860px){.am-app{grid-template-rows:auto auto minmax(180px,1fr) auto}.am-menubar{height:auto;min-height:48px;flex-wrap:wrap;padding:8px}.am-menu-center,.am-menu-right{flex-wrap:wrap}.am-workarea{min-height:0}.am-viewport{padding:8px}.am-stage-box{width:min(100%,calc((100dvh - 310px) * 1.7778));height:auto;aspect-ratio:16/9}.am-bottombar{height:auto;min-height:104px;max-height:30dvh;overflow:auto;padding:7px}.am-frames-track{min-height:50px}}
+
+.profile-edit{display:flex;align-items:center;gap:14px;margin:14px 0}.profile-edit img{width:72px;height:72px;object-fit:cover;border-radius:50%;border:2px solid var(--line);background:var(--bg)}.account-card h2{font-size:18px;margin:18px 0 8px}
+
+.creator-avatar{width:28px;height:28px;object-fit:cover;border-radius:50%;vertical-align:middle}

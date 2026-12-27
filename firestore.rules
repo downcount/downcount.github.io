@@ -32,7 +32,7 @@ service cloud.firestore {
     }
 
     match /countdowns/{code} {
-      allow read: if code.matches('^[A-Za-z0-9]{5}$');
+      allow read: if code.matches('^[A-Za-z0-9]{5}$') && (resource.data.isPublic == true || isOwner(resource.data.creatorUid));
       allow create: if signedIn()
         && code.matches('^[A-Za-z0-9]{5}$')
         && hasProfile(request.auth.uid)
@@ -40,14 +40,13 @@ service cloud.firestore {
         && request.resource.data.creatorUsername == profileName(request.auth.uid)
         && request.resource.data.config is map
         && request.resource.data.locked is bool;
-      allow update: if request.resource.data.creatorUid == resource.data.creatorUid
+      allow update: if signedIn()
+        && request.auth.uid == resource.data.creatorUid
+        && request.resource.data.creatorUid == resource.data.creatorUid
         && request.resource.data.creatorUsername == resource.data.creatorUsername
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.config is map
-        && request.resource.data.locked is bool
-        && (resource.data.locked
-          ? request.auth.uid == resource.data.creatorUid
-          : (request.resource.data.locked == false || (signedIn() && request.auth.uid == resource.data.creatorUid)));
+        && request.resource.data.locked is bool;
       allow delete: if signedIn()
         && resource.data.locked == true
         && request.auth.uid == resource.data.creatorUid;
